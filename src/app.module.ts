@@ -3,12 +3,16 @@ import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ConfigModule } from '@nestjs/config';
+import { DbModule } from './db/db.module.js';
+import { AuthModule } from './auth/auth.Module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
-    ConfigModule.forRoot({isGlobal:true})
+    ConfigModule.forRoot({isGlobal:true}),
+    DbModule,
+    AuthModule
   ],
   controllers: [AppController],
   providers: [AppService],
