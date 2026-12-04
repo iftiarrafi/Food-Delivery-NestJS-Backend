@@ -5,6 +5,7 @@ import { AppService } from './app.service.js';
 import { ConfigModule } from '@nestjs/config';
 import { DbModule } from './db/db.module.js';
 import { AuthModule } from './auth/auth.Module.js';
+import { RestaurantModule } from './restaurants/restaurants.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -12,7 +13,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   imports: [
     ConfigModule.forRoot({isGlobal:true}),
     DbModule,
-    AuthModule
+    AuthModule,
+    RestaurantModule
   ],
   controllers: [AppController],
   providers: [AppService],
