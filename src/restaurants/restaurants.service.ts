@@ -60,7 +60,6 @@ export class RestaurantService {
     async findAll(search?: string, page = 1, limit = 10) {
         const offset = (page - 1) * limit
 
-        // Escape regex metacharacters if you want plain-text/substring safety
     const escapedSearch = search
         ? search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
         : undefined;
