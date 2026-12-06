@@ -21,4 +21,9 @@ export class DriversService {
         await this.gateway.setDriverAvailability(driverId, isActive);
         return { isActive: driver.isOnline };
     }
+
+    async getDeliveries(driverId: string) {
+        return this.db.select().from(schema.deliveries)
+            .where(eq(schema.deliveries.driverId, driverId));
+    }
 }

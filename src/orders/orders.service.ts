@@ -124,6 +124,13 @@ export class OrdersService {
 
                 if (!claimed) throw new BadRequestException('Order has already been claimed')
 
+                await this.db.insert(schema.deliveries).values({
+                    orderId: claimed.id,
+                    driverId: userId,
+                    payoutAmount: '60.00',
+                    payoutCurrency: 'BDT',
+                })
+
                 this.notifyOrder(claimed)
 
                 return claimed
@@ -140,6 +147,15 @@ export class OrdersService {
 
         const [updated] = await this.db.update(schema.orders).set({status, updatedAt: new Date()})
             .where(eq(schema.orders.id, orderId)).returning()
+
+        if (status === OrderStatus.PICKED_UP || status === OrderStatus.DELIVERED) {
+            const deliveryUpdate = status === OrderStatus.PICKED_UP
+                ? { pickedUpAt: new Date(), updatedAt: new Date() }
+                : { deliveredAt: new Date(), updatedAt: new Date() }
+            await this.db.update(schema.deliveries)
+                .set(deliveryUpdate)
+                .where(and(eq(schema.deliveries.orderId, orderId), eq(schema.deliveries.driverId, userId)))
+        }
 
         this.notifyOrder(updated)
         return updated
