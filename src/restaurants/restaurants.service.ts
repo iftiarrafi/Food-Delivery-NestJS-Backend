@@ -1,4 +1,6 @@
 import { ForbiddenException, Inject, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 import { NeonHttpDatabase } from "drizzle-orm/neon-http";
 import * as schema from '../db/schema/index.js'
 import { CreateRestaurantDto } from "./dto/create-restaurant.dto.js";
@@ -11,7 +13,8 @@ export class RestaurantService {
     private readonly logger = new Logger(RestaurantService.name)
 
     constructor(
-        @Inject('DB') private db: NeonHttpDatabase<typeof schema>
+        @Inject('DB') private db: NeonHttpDatabase<typeof schema>,
+        @Inject(CACHE_MANAGER) private cache: Cache,
     ) { }
 
     async create(ownerId: string, dto: CreateRestaurantDto) {
@@ -33,6 +36,8 @@ export class RestaurantService {
                 imageUrl: dto.imageUrl
             }).returning()
 
+        await this.clearRestaurantLists()
+
         return restaurant
     }
 
@@ -47,6 +52,10 @@ export class RestaurantService {
     }
 
     async findRestaurantById(id: string) {
+        const cacheKey = `restaurant:${id}`
+        const cached = await this.cache.get<schema.Restaurant>(cacheKey)
+        if (cached) return cached
+
         const [restaurant] = await this.db
             .select()
             .from(schema.restaurants)
@@ -54,10 +63,18 @@ export class RestaurantService {
 
         if (!restaurant) throw new NotFoundException("This restaurant does not exists!")
 
+        await this.cache.set(cacheKey, restaurant, 60_000)
+
         return restaurant
     }
 
     async findAll(search?: string, page = 1, limit = 10) {
+        const cacheKey = `restaurants:list:${search ?? ''}:${page}:${limit}`
+        const useCache = !search && page === 1 && limit === 10
+        const cached = useCache ? await this.cache.get<{
+            data: schema.Restaurant[]; page: number; limit: number; total: number;
+        }>(cacheKey) : undefined
+        if (cached) return cached
         const offset = (page - 1) * limit
 
     const escapedSearch = search
@@ -96,9 +113,11 @@ export class RestaurantService {
                 .where(whereClause),
         ]);
 
-        return {
+        const result = {
             data, page, limit, total: Number(total)
         }
+        if (useCache) await this.cache.set(cacheKey, result, 60_000)
+        return result
 
     }
 
@@ -121,7 +140,14 @@ export class RestaurantService {
             .where(eq(schema.restaurants.id, id))
             .returning()
 
+        await this.cache.del(`restaurant:${id}`)
+        await this.clearRestaurantLists()
+
         return updated
+    }
+
+    private async clearRestaurantLists() {
+        await this.cache.del('restaurants:list::1:10')
     }
 
 }

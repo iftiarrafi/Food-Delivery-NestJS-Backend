@@ -9,18 +9,25 @@ import { RestaurantModule } from './restaurants/restaurants.module.js';
 import { MenuModule } from './menu/menu.module.js';
 import { OrderModule } from './orders/orders.module.js';
 import { DriversModule } from './drivers/drivers.module.js';
+import { CacheModule } from '@nestjs/cache-manager';
+import { createKeyv } from '@keyv/redis';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
   imports: [
     ConfigModule.forRoot({isGlobal:true}),
+    CacheModule.register({
+      isGlobal: true,
+      stores: [createKeyv(process.env.REDIS_URL ?? 'redis://localhost:6379')],
+      ttl: 60_000,
+    }),
     DbModule,
     AuthModule,
     RestaurantModule,
     MenuModule,
-    OrderModule
-    ,DriversModule
+    OrderModule,
+    DriversModule
   ],
   controllers: [AppController],
   providers: [AppService],

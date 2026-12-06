@@ -42,14 +42,21 @@ A role-based food delivery backend built with NestJS, TypeScript, PostgreSQL, an
    ```env
    DATABASE_URL=postgresql://user:password@host/database?sslmode=require
    JWT_SECRET=replace-with-a-long-random-secret
+REDIS_URL=redis://localhost:6379
    PORT=3000
    ```
 
    Keep `.env` private and never commit credentials.
 
-3. Apply the SQL migrations in the `drizzle/` directory to your database in order, including the delivery and payout migrations. The app expects the schema to exist before it starts.
+3. Start Redis locally with Docker Compose:
 
-4. Start the development server:
+   ```bash
+   docker compose up -d redis
+   ```
+
+4. Apply the SQL migrations in the `drizzle/` directory to your database in order, including the delivery and payout migrations. The app expects the schema to exist before it starts.
+
+5. Start the development server:
 
    ```bash
    npm run start:dev

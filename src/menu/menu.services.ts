@@ -5,11 +5,14 @@ import { CreateCategoryDto } from "./dto/create-category.dto.js";
 import { eq } from "drizzle-orm";
 import { CreateMenuItemDto } from "./dto/create-menu-item.dto.js";
 import { UpdateMenuItemDto } from "./dto/update-menu-item.dto.js";
+import { CACHE_MANAGER } from '@nestjs/cache-manager';
+import type { Cache } from 'cache-manager';
 
 @Injectable()
 export class MenuService {
     constructor(
-        @Inject('DB') private db: NeonHttpDatabase<typeof schema>
+        @Inject('DB') private db: NeonHttpDatabase<typeof schema>,
+        @Inject(CACHE_MANAGER) private cache: Cache,
     ) { }
     async getRestaurantByOwnerId(ownerId: string) {
         const [restaurant] = await this.db.select().from(schema.restaurants).where(eq(schema.restaurants.ownerId, ownerId))
@@ -26,17 +29,24 @@ export class MenuService {
             .insert(schema.menuCategories)
             .values({ restaurantId: restaurant.id, name: dto.name })
             .returning()
+        await this.cache.del(`menu:categories:${restaurant.id}`)
         return category
     }
 
     // get all categories of a restaurant
     async getCategoriesByRestaurantId(restaurantId: string) {
+
+        const cacheKey = `menu:categories:${restaurantId}`
+        const cached = await this.cache.get<schema.MenuCategory[]>(cacheKey)
+
+        if (cached) return cached
         const restaurant = await this.db.select().from(schema.restaurants).where(eq(schema.restaurants.id, restaurantId))
         if (!restaurant) throw new NotFoundException('No restaurants found')
 
         const categories = await this.db.select().from(schema.menuCategories)
             .where(eq(schema.menuCategories.restaurantId, restaurantId))
 
+        await this.cache.set(cacheKey, categories, 60_000)
         return categories
     }
 
@@ -73,14 +83,24 @@ export class MenuService {
             })
             .returning();
 
+        await this.cache.del(`menu:items:${restaurant.id}`)
+
         return item;
     }
 
     async getItemsByRestaurantId(restaurantId :string){
+
+        const cacheKey = `menu:items:${restaurantId}`
+        const cached = await this.cache.get<schema.MenuItem[]>(cacheKey)
+
+        if (cached) return cached
+
         const restaurant = await this.db.select().from(schema.restaurants).where(eq(schema.restaurants.id, restaurantId))
         if (!restaurant) throw new NotFoundException('No restaurants found')
 
         const item = await this.db.select().from(schema.menuItems).where(eq(schema.menuItems.restaurantId , restaurantId))
+        await this.cache.set(cacheKey, item, 60_000)
+        
         return item
     }
 
@@ -109,6 +129,8 @@ export class MenuService {
         const [update] = await this.db.update(schema.menuItems)
         .set({...dto,updatedAt: new Date()}).where(eq(schema.menuItems.id, id)).returning()
 
+        await this.cache.del(`menu:items:${restaurant.id}`)
+
         return update
     }
 
@@ -126,6 +148,8 @@ export class MenuService {
         }
 
         await this.db.delete(schema.menuItems).where(eq(schema.menuItems.id , id))
+
+        await this.cache.del(`menu:items:${restaurant.id}`)
 
         return {message: "item deleted"}
 
