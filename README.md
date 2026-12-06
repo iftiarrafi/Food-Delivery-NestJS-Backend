@@ -172,7 +172,7 @@ erDiagram
     }
     DELIVERIES {
         uuid id PK
-        uuid order_id FK UK
+        uuid order_id UK
         uuid driver_id FK
         datetime assigned_at
         datetime picked_up_at
@@ -185,7 +185,7 @@ erDiagram
         uuid id PK
         uuid customer_id FK
         uuid restaurant_id FK
-        uuid order_id FK UK
+        uuid order_id UK
         uuid driver_id FK
         int restaurant_rating
         int driver_rating
@@ -282,3 +282,4 @@ The app includes NestJS Observe integration. To connect an Observe project, run 
 ## License
 
 This project currently declares `UNLICENSED` in `package.json`.
+
