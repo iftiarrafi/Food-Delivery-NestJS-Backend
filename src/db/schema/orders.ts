@@ -12,7 +12,7 @@ import { users } from './users.js';
 
 
 export const orderStatusEnum = pgEnum('order_status' , [
-    'PENDING' , 'CONFIRMED' , 'PREPARING' , 'READY' , 'PICKED_UP' , 'DELIVERED' , 'CANCELLED'
+    'CONFIRMED', 'COOKING', 'READY_FOR_DELIVERY', 'DELIVERY_MAN_COMING', 'PICKED_UP', 'DELIVERED', 'CANCELLED'
 ])
 
 export const orders = pgTable('orders', {

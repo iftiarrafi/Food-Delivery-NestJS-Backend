@@ -29,6 +29,27 @@
       "when": 1796307799976,
       "tag": "0003_glamorous_kylun",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796560000000,
+      "tag": "0004_order_delivery_flow",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796560001000,
+      "tag": "0005_delivery_payout_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796560002000,
+      "tag": "0006_delivery_payout_bdt",
+      "breakpoints": true
     }
   ]
 }
