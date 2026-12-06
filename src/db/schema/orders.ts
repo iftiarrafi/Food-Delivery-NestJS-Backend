@@ -24,7 +24,7 @@ export const orders = pgTable('orders', {
         .notNull()
         .references(() => restaurants.id),
     driverId: uuid('driver_id').references(() => users.id),
-    status: orderStatusEnum('status').notNull().default('PENDING'),
+    status: orderStatusEnum('status').notNull().default('CONFIRMED'),
     totalAmount: numeric('total_amount', { precision: 10, scale: 2 }).notNull(),
     deliveryAddress: text('delivery_address').notNull(),
     stripePaymentIntentId: text('stripe_payment_intent_id'),

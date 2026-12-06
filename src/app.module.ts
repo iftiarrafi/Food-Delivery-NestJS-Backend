@@ -7,6 +7,7 @@ import { DbModule } from './db/db.module.js';
 import { AuthModule } from './auth/auth.Module.js';
 import { RestaurantModule } from './restaurants/restaurants.module.js';
 import { MenuModule } from './menu/menu.module.js';
+import { OrderModule } from './orders/orders.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -16,7 +17,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     DbModule,
     AuthModule,
     RestaurantModule,
-    MenuModule
+    MenuModule,
+    OrderModule
   ],
   controllers: [AppController],
   providers: [AppService],
