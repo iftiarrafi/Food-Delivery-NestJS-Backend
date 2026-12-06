@@ -1,126 +1,128 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Food Delivery API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A role-based food delivery backend built with NestJS, TypeScript, PostgreSQL, and Drizzle ORM. It supports restaurant discovery and menus, customer ordering, live order updates over WebSockets, driver availability and delivery assignment, and a recorded **60 BDT earning per delivery** for later payout tracking.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> Payment processing is not implemented. The project assumes the customer's order payment has already been completed.
 
-## Description
+## Features
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- JWT authentication and role-based access for customers, restaurant owners, and drivers.
+- Restaurant profiles, menu categories, and menu items.
+- Server-side order validation and total calculation.
+- Order lifecycle: `CONFIRMED → COOKING → READY_FOR_DELIVERY → DELIVERY_MAN_COMING → PICKED_UP → DELIVERED`; restaurant owners can cancel while an order is `CONFIRMED`.
+- Socket.IO order updates for customers, restaurant owners, and active drivers.
+- Driver availability toggle and ready-order feed.
+- Delivery history with assignment, pickup, and delivery timestamps.
+- Pending driver payout record of **60.00 BDT per claimed delivery**.
+- PostgreSQL schema and versioned SQL migrations managed with Drizzle.
 
-## Project setup
+## Tech stack
 
-```bash
-$ npm install
+- NestJS 12, TypeScript, Node.js (ESM)
+- PostgreSQL on Neon Serverless
+- Drizzle ORM and Drizzle Kit
+- JWT, Socket.IO, class-validator
+- Vitest
+
+## Requirements
+
+- Node.js compatible with this project's dependencies
+- PostgreSQL database (Neon or another compatible PostgreSQL connection)
+
+## Getting started
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Create a `.env` file in the project root:
+
+   ```env
+   DATABASE_URL=postgresql://user:password@host/database?sslmode=require
+   JWT_SECRET=replace-with-a-long-random-secret
+   PORT=3000
+   ```
+
+   Keep `.env` private and never commit credentials.
+
+3. Apply the SQL migrations in the `drizzle/` directory to your database in order, including the delivery and payout migrations. The app expects the schema to exist before it starts.
+
+4. Start the development server:
+
+   ```bash
+   npm run start:dev
+   ```
+
+The REST API is prefixed with `/api`, for example `http://localhost:3000/api`.
+
+## Main API routes
+
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| POST | `/api/auth/register` | Public | Register an account (role is supplied by registration DTO) |
+| POST | `/api/auth/login` | Public | Log in and receive a JWT |
+| GET | `/api/auth/me` | Authenticated | Get the current user from the JWT |
+| GET / POST | `/api/restaurants` | Public read / owner create | List or create a restaurant |
+| GET | `/api/restaurants/:id` | Public | Get restaurant details |
+| GET / POST | `/api/menu/items/:restaurantId` / `/api/menu/items` | Authenticated read / owner create | Read or add menu items |
+| POST | `/api/orders` | Customer | Place an order |
+| GET | `/api/orders/restaurant/mine` | Restaurant owner | List orders for the owner's restaurant |
+| GET | `/api/orders/ready-for-delivery` | Driver | List orders available to claim |
+| PATCH | `/api/orders/:id/status` | Restaurant owner or driver | Advance an allowed order status |
+| PATCH | `/api/drivers/availability` | Driver | Set driver availability with `{ "isActive": true }` or `false` |
+| GET | `/api/drivers/deliveries` | Driver | View delivery and payout history |
+
+Authenticated REST calls use `Authorization: Bearer <JWT>`. Exact request fields are defined by the DTOs in `src/`.
+
+## Real-time order updates
+
+Connect a Socket.IO client to the `/orders` namespace and provide its JWT in the handshake:
+
+```js
+const socket = io('http://localhost:3000/orders', {
+  auth: { token: jwt },
+});
+
+socket.on('order:update', (order) => console.log('Order changed', order));
+socket.on('order:ready', (order) => console.log('Ready for delivery', order));
+socket.on('orders:ready', (orders) => console.log('Current ready orders', orders));
 ```
 
-## Compile and run the project
+Drivers need to be active to receive ready-order broadcasts. When they activate, the server sends the current ready-order list as `orders:ready`; each newly ready order is broadcast as `order:ready`. Order status changes are sent as `order:update` to the customer and relevant restaurant and driver rooms.
+
+## Delivery earnings
+
+When a driver claims a ready order, the backend creates a delivery record with the driver, assignment time, payout amount (**60.00**), currency (**BDT**), and payout status (**PENDING**). Pickup and delivery times are recorded as the driver advances the order. Payment execution and payout administration are not implemented yet.
+
+## Development commands
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm run start:dev  # Start with watch mode
+npm run build      # Compile the application
+npm run lint       # Run Oxlint
+npm test           # Run unit tests
+npm run test:e2e   # Run end-to-end tests
 ```
 
-## Run tests
+## Project structure
 
-```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
 ```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+src/
+  auth/        Registration, login, JWT guards, and role checks
+  db/          Drizzle connection and PostgreSQL schema
+  drivers/     Driver availability and delivery history
+  menu/        Restaurant categories and menu items
+  orders/      Order lifecycle, service, controller, and WebSocket gateway
+  restaurants/ Restaurant profiles and ownership
+drizzle/      SQL migrations
 ```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
 
 ## Observability
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
-
-```bash
-$ npx @nestjs/observe link
-```
-
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+The app includes NestJS Observe integration. To connect an Observe project, run `npx @nestjs/observe link` and follow its prompts. The generated credentials belong in your local environment and should not be committed.
 
 ## License
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+This project currently declares `UNLICENSED` in `package.json`.
